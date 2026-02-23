@@ -133,7 +133,7 @@ class MultiSWEBenchEvaluation(Evaluation):
             import tempfile
 
             with tempfile.NamedTemporaryFile(
-                mode="w", suffix=".jsonl", delete=False
+                mode="w", suffix=".jsonl", delete=False, encoding="utf-8"
             ) as temp_file:
                 formatted_path = temp_file.name
 
@@ -144,7 +144,7 @@ class MultiSWEBenchEvaluation(Evaluation):
         # Load dataset using direct JSON loading to handle complex nested structures
         logger.info(f"Loading dataset {dataset_path}")
         data = []
-        with open(dataset_path, "r") as f:
+        with open(dataset_path, "r", encoding="utf-8") as f:
             for line in f:
                 data.append(json.loads(line))
 
@@ -203,7 +203,7 @@ class MultiSWEBenchEvaluation(Evaluation):
         )
         logger.info(f"Using official docker image: {official_docker_image}")
         build_target = "source-minimal"
-        custom_tag = extract_custom_tag(official_docker_image)
+        custom_tag = extract_custom_tag(official_docker_image).lower()
         # For non-binary targets, append target suffix
         suffix = f"-{build_target}" if build_target != "binary" else ""
 

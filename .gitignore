@@ -217,3 +217,14 @@ workspace/
 # Evaluation outputs
 eval_outputs/
 builds/
+
+# Project-specific sensitive/temp files
+api_key.txt
+dataset_url.txt
+docker_check.txt
+docker_images.txt
+chat.json
+recovered_chat_raw.json
+recovered_chat_session.md
+pytest_output.txt
+*.excalidraw

@@ -1,0 +1,5 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+RUN /agent-server/.venv/bin/python3 -m ensurepip && \
+    /agent-server/.venv/bin/python3 -m pip install boto3
+ENTRYPOINT ["/agent-server/.venv/bin/python", "-m", "openhands.agent_server"]
