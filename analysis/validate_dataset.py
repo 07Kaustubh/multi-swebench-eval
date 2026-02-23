@@ -5,10 +5,10 @@ on Linux) by importing the download module directly.
 """
 
 import json
-import sys
 from pathlib import Path
 
 from huggingface_hub import hf_hub_download, list_repo_files
+
 
 # Use the same cache dir as the main download module
 DATASET_CACHE_DIR = (

@@ -3,6 +3,7 @@
 import importlib.util
 import json
 
+
 # Direct import to bypass benchmarks.__init__ (requires fcntl on Linux)
 spec = importlib.util.spec_from_file_location(
     "data_change",
