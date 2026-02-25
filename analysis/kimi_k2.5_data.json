@@ -78,11 +78,11 @@
       "resolved": 1,
       "total": 3,
       "resolve_rate": 0.333,
-      "resolved_ids": ["sharkdp/bat:pr-3075"],
+      "resolved_ids": [ "sharkdp/bat:pr-3075" ],
       "per_instance": {
-        "bat-3075": {"run": [261,0,3], "test": [232,1,1], "fix": [262,0,0], "resolved": true},
-        "clap-5527": {"run": [814,0,0], "test": [792,2,0], "fix": [786,8,0], "resolved": false},
-        "tokio-6462": {"run": [171,1,0], "test": [0,0,0], "fix": [0,0,0], "resolved": false}
+        "bat-3075": { "run": [ 261, 0, 3 ], "test": [ 232, 1, 1 ], "fix": [ 262, 0, 0 ], "resolved": true },
+        "clap-5527": { "run": [ 814, 0, 0 ], "test": [ 792, 2, 0 ], "fix": [ 786, 8, 0 ], "resolved": false },
+        "tokio-6462": { "run": [ 171, 1, 0 ], "test": [ 0, 0, 0 ], "fix": [ 0, 0, 0 ], "resolved": false }
       }
     },
     "t08": {
@@ -91,25 +91,25 @@
       "resolve_rate_pass3": 0.0,
       "per_instance": {
         "bat-3075": {
-          "att1": {"fix": [232,1,1], "resolved": false},
-          "att2": {"fix": [232,1,1], "resolved": false},
-          "att3": {"fix": null, "resolved": false, "note": "no patch generated"}
+          "att1": { "fix": [ 232, 1, 1 ], "resolved": false },
+          "att2": { "fix": [ 232, 1, 1 ], "resolved": false },
+          "att3": { "fix": null, "resolved": false, "note": "no patch generated" }
         },
         "clap-5527": {
-          "att1": {"fix": [0,0,0], "resolved": false, "note": "build failure"},
-          "att2": {"fix": [788,6,0], "resolved": false},
-          "att3": {"fix": [792,2,0], "resolved": false}
+          "att1": { "fix": [ 0, 0, 0 ], "resolved": false, "note": "build failure" },
+          "att2": { "fix": [ 788, 6, 0 ], "resolved": false },
+          "att3": { "fix": [ 792, 2, 0 ], "resolved": false }
         },
         "tokio-6462": {
-          "att1": {"fix": null, "resolved": false, "note": "no patch generated"},
-          "att2": {"fix": [0,0,0], "resolved": false, "note": "test patch failed"},
-          "att3": {"fix": [0,0,0], "resolved": false, "note": "test patch failed"}
+          "att1": { "fix": null, "resolved": false, "note": "no patch generated" },
+          "att2": { "fix": [ 0, 0, 0 ], "resolved": false, "note": "test patch failed" },
+          "att3": { "fix": [ 0, 0, 0 ], "resolved": false, "note": "test patch failed" }
         }
       }
     },
     "pass_at_k_resolve": {
-      "T=0.2": {"pass@1": 0.333},
-      "T=0.8": {"pass@1": 0.0, "pass@3": 0.0}
+      "T=0.2": { "pass@1": 0.333 },
+      "T=0.8": { "pass@1": 0.0, "pass@3": 0.0 }
     }
   }
 }

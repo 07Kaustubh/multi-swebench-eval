@@ -182,9 +182,9 @@ cython_debug/
 .abstra/
 
 # Visual Studio Code
-#  Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore 
+#  Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore
 #  that can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
-#  and can be added to the global gitignore or merged into this file. However, if you prefer, 
+#  and can be added to the global gitignore or merged into this file. However, if you prefer,
 #  you could uncomment the following to ignore the entire vscode folder
 .vscode/
 
@@ -228,3 +228,13 @@ recovered_chat_raw.json
 recovered_chat_session.md
 pytest_output.txt
 *.excalidraw
+
+# Large dataset files (download via download_dataset.py)
+benchmarks/multiswebench/data/ByteDance_Seed_Multi_SWE_bench_rust.jsonl
+benchmarks/multiswebench/data/hf_cache/
+
+# Debug artifacts
+_docker_check.txt
+docker_info.txt
+docker_state*.txt
+docker_empty_ctx/
