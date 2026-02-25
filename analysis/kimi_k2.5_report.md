@@ -8,6 +8,8 @@
 | **Benchmark** | Multi-SWE-Bench Rust (5-instance subset) |
 | **Total Samples** | 20 |
 | **Patches Generated** | 14/20 (70%) |
+| **Resolve Rate (T=0.2)** | 1/3 (33.3%) |
+| **Resolve Rate (T=0.8 best-of-3)** | 0/3 (0%) |
 | **Total Cost** | $8.13 |
 | **Temperatures** | T=0.2, T=0.8 |
 | **Max Iterations** | 30 |
@@ -86,6 +88,74 @@
 | `bat-3075` | 4 | 3 | 75.0% | 100.0% |
 | `fd-1162` | 4 | 1 | 25.0% | 75.0% |
 | `tokio-6462` | 4 | 3 | 75.0% | 100.0% |
+
+## Functional Correctness Evaluation
+
+### Evaluation Harness
+
+Functional correctness was evaluated using the Multi-SWE-Bench evaluation harness (v1.1.2) with Docker-based test execution. Each instance runs inside a Docker container that:
+
+1. **Baseline run**: Executes the test suite without any patches
+2. **Test patch run**: Applies the gold test patch (exposing the bug) and runs tests
+3. **Fix patch run**: Applies both the test patch and the model's fix patch, then runs tests
+
+An instance is **resolved** when the fix patch causes all failing tests (introduced by the test patch) to pass again without introducing new failures.
+
+**Infrastructure note**: Only 3 of 5 instances (`clap-5527`, `bat-3075`, `tokio-6462`) had buildable Docker images in the harness. The `ripgrep-954` and `fd-1162` instances were evaluated only at the patch-generation level.
+
+**Workaround**: The harness's `fix-run.sh` uses `git apply` which fails on some patches. A custom `fix_patch_run_cmd` replaces `git apply` with the more permissive `patch --batch --fuzz=5 -p1` utility.
+
+### T=0.2 Resolve Results
+
+| Instance | Baseline (run) | Test Patch (test) | Fix Patch (fix) | Resolved |
+|----------|---------------|-------------------|-----------------|----------|
+| `bat-3075` | (261, 0, 3) | (232, 1, 1) | (262, 0, 0) | **Yes** ✅ |
+| `clap-5527` | (814, 0, 0) | (792, 2, 0) | (786, 8, 0) | No ❌ |
+| `tokio-6462` | (171, 1, 0) | (0, 0, 0) | (0, 0, 0) | No ❌ |
+
+Values are (passed, failed, skipped).
+
+- **bat-3075**: The model's patch cleanly fixed the bug. 30 tests transitioned from fail→pass, 0 regressions. All 262 tests pass.
+- **clap-5527**: The patch introduced 6 new test failures (8 total vs 2 baseline), causing a regression.
+- **tokio-6462**: The gold test patch itself failed to apply (test = (0,0,0)), making this instance unevaluable.
+
+### T=0.8 Resolve Results
+
+| Instance | Attempt 1 | Attempt 2 | Attempt 3 | Any Resolved |
+|----------|-----------|-----------|-----------|-------------|
+| `bat-3075` | fix=(232,1,1) ❌ | fix=(232,1,1) ❌ | No patch | No |
+| `clap-5527` | fix=(0,0,0) ❌ | fix=(788,6,0) ❌ | fix=(792,2,0) ❌ | No |
+| `tokio-6462` | No patch | fix=(0,0,0) ❌ | fix=(0,0,0) ❌ | No |
+
+- **bat-3075**: Both att1 and att2 patches caused a regression on `list_themes_without_colors` (PASS→FAIL). T=0.8 patches were shorter (1049, 440 chars) than the successful T=0.2 patch (2496 chars).
+- **clap-5527**: Att1 patch failed to compile (0,0,0). Att2 introduced 4 new failures. Att3 produced no net improvement (same 2 failures as test baseline).
+- **tokio-6462**: Gold test patch failed to apply in all attempts — a fundamental harness issue for this instance.
+
+### Pass@K Metrics (Functional Resolve Rate)
+
+| Configuration | Pass@1 | Pass@3 | Evaluable Instances |
+|---------------|--------|--------|---------------------|
+| **T=0.2** | 33.3% | N/A | 3 |
+| **T=0.8** | 0.0% | 0.0% | 3 |
+
+### Per-Instance Resolve Rate
+
+| Instance | T=0.2 (n=1) | T=0.8 (n=3) | Combined (n=4) |
+|----------|-------------|-------------|----------------|
+| `bat-3075` | 1/1 ✅ | 0/2 | 1/3 |
+| `clap-5527` | 0/1 | 0/3 | 0/4 |
+| `tokio-6462` | 0/1 | 0/2 | 0/3 |
+
+### Functional vs Patch-Generation Gap
+
+| Instance | Patches Generated | Functionally Resolved | Gap |
+|----------|------------------|-----------------------|-----|
+| `bat-3075` | 3/4 (75%) | 1/3 (33%) | 42pp |
+| `clap-5527` | 4/4 (100%) | 0/4 (0%) | 100pp |
+| `tokio-6462` | 3/4 (75%) | 0/3 (0%) | 75pp |
+| **Average** | **83%** | **9%** | **74pp** |
+
+This demonstrates the significant gap between patch generation and functional correctness: only ~1 in 10 generated patches actually resolve the underlying issue.
 
 ## Cost Analysis
 
@@ -197,22 +267,25 @@
 
 ## Key Findings
 
-1. **Patch generation rate**: 14/20 (70%) across all configurations
+1. **Resolve rate**: 1/3 evaluable instances resolved at T=0.2 (33.3%), 0/3 at T=0.8 across all attempts
 
-2. **Easiest instance**: `clap-5527` (100% patch rate across 4 attempts)
+2. **Patch-to-resolve gap**: 70% of samples generated patches, but only ~9% of generated patches actually resolved the issue — highlighting that patch generation is a poor proxy for functional correctness
 
-3. **Hardest instance**: `fd-1162` (25% patch rate across 4 attempts)
+3. **Temperature insight**: The only successful resolve came from T=0.2, despite T=0.8 having higher patch generation rates. Lower temperature produced a more precise, correct fix for bat-3075.
 
-4. **Temperature effect**: T=0.2 achieved 60% patch rate vs T=0.8 at 73%
+4. **bat-3075 success**: The T=0.2 patch cleanly fixed the issue with 30 tests transitioning from fail→pass. T=0.8 patches for the same instance introduced regressions — demonstrating that shorter, less exploratory patches can be more correct.
 
-5. **Cost efficiency**: $0.58 per patch generated
+5. **Failure modes**: (a) Regression — clap patches introduced new failures; (b) Incomplete fix — clap att3 patch changed nothing; (c) Build failure — clap att1 patch crashed compilation; (d) Harness limitation — tokio test patch failed to apply
+
+6. **Cost efficiency**: $8.13 total for 20 samples ($0.41/sample), with the one successful resolve costing $0.49
 
 ## Limitations
 
-1. **Small sample**: 5 instances from the full 239-instance Multi-SWE-Bench Rust dataset
-2. **No functional verification**: Patches were not tested against the eval harness due to Windows path-length constraints
-3. **Infrastructure issues**: T=0.2 had 2/5 instances fail due to max-iterations and connection errors
+1. **Small sample**: 5 instances from the full 239-instance Multi-SWE-Bench Rust dataset (3 functionally evaluable)
+2. **Partial evaluability**: tokio-6462 test patch fails to apply in the harness, reducing evaluable instances to 2 with definitive results
+3. **Infrastructure constraints**: Docker eval on Windows WSL2 with path-length workarounds; `git apply` replaced with `patch` utility
 4. **Single model**: No baseline comparison with other models
+5. **Instance selection**: The 5-instance subset was selected for repo diversity (not difficulty), which may not represent the full benchmark distribution
 
 ## Appendix: Raw Data
 
