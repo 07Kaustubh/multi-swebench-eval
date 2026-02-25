@@ -37,10 +37,10 @@ def get_official_docker_image(
 
     # For Multi-SWE-Bench, the image naming depends on the language
     repo = instance["repo"]
-    version = instance["version"]
 
     if LANGUAGE == "python":
         # Use SWE-bench style naming for Python
+        version = instance["version"]
         instance_id = instance.get("instance_id", f"{repo}__{version}")
         repo_name, issue_name = instance_id.split("__")
         official_image_name = f"{docker_image_prefix}/sweb.eval.x86_64.{repo_name}_1776_{issue_name}:latest".lower()
@@ -52,7 +52,7 @@ def get_official_docker_image(
         else:
             org = instance.get("org", repo)
             repo_name = repo
-        official_image_name = f"{docker_image_prefix}/{org}_m_{repo_name}:base"
+        official_image_name = f"{docker_image_prefix}/{org}_m_{repo_name}:base".lower()
 
     logger.debug(f"Multi-SWE-Bench image: {official_image_name}")
     return official_image_name

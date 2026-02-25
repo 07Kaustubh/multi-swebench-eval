@@ -347,7 +347,7 @@ class Evaluation(ABC, BaseModel):
                     f"output.critic_attempt_{attempt}.jsonl",
                 )
                 try:
-                    with open(attempt_file, "a") as f:
+                    with open(attempt_file, "a", encoding="utf-8") as f:
                         f.write(out.model_dump_json() + "\n")
                 except Exception as e:
                     logger.warning(

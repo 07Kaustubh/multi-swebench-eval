@@ -137,17 +137,21 @@ def main():
             / "dataset"
             / "final_report.json"
         )
-        logger.info(f"Results saved to {results_file}")
 
-        # Move the report file to the output location
-        output_report_path = Path(args.input_file).with_suffix(".report.json")
-        shutil.move(str(results_file), str(output_report_path))
-        logger.info(f"Report moved to {output_report_path}")
+        if results_file.exists():
+            logger.info(f"Results saved to {results_file}")
 
-        # Update Laminar datapoints with evaluation scores
-        LaminarService.get().update_evaluation_scores(
-            str(args.input_file), str(output_report_path)
-        )
+            # Move the report file to the output location
+            output_report_path = Path(args.input_file).with_suffix(".report.json")
+            shutil.move(str(results_file), str(output_report_path))
+            logger.info(f"Report moved to {output_report_path}")
+
+            # Update Laminar datapoints with evaluation scores
+            LaminarService.get().update_evaluation_scores(
+                str(args.input_file), str(output_report_path)
+            )
+        else:
+            logger.error(f"Evaluation did not produce results file: {results_file}")
 
 
 if __name__ == "__main__":

@@ -4,8 +4,8 @@ import re
 
 
 def convert_to_eval_format(input_file, output_file):
-    with open(input_file, "r") as fin:
-        with open(output_file, "w") as fout:
+    with open(input_file, "r", encoding="utf-8", errors="replace") as fin:
+        with open(output_file, "w", encoding="utf-8") as fout:
             for line in fin:
                 data = json.loads(line)
                 groups = re.match(r"(.*)__(.*)-(.*)", data["instance_id"])

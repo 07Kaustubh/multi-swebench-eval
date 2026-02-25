@@ -1,0 +1,74 @@
+{
+  "pass_at_k": {
+    "T=0.2": {
+      "pass@1": 0.6,
+      "pass@3": null
+    },
+    "T=0.8": {
+      "pass@1": 0.7333333333333334,
+      "pass@3": 1.0
+    },
+    "combined": {
+      "pass@1": 0.7,
+      "pass@3": 0.95
+    }
+  },
+  "per_instance": {
+    "BurntSushi__ripgrep-954": {
+      "n_attempts": 4,
+      "n_patches": 3,
+      "patch_rate": 0.75,
+      "total_cost": 2.0272476599999996,
+      "max_patch_size": 29152
+    },
+    "clap-rs__clap-5527": {
+      "n_attempts": 4,
+      "n_patches": 4,
+      "patch_rate": 1.0,
+      "total_cost": 1.7233905,
+      "max_patch_size": 2976
+    },
+    "sharkdp__bat-3075": {
+      "n_attempts": 4,
+      "n_patches": 3,
+      "patch_rate": 0.75,
+      "total_cost": 1.8347051699999999,
+      "max_patch_size": 2496
+    },
+    "sharkdp__fd-1162": {
+      "n_attempts": 4,
+      "n_patches": 1,
+      "patch_rate": 0.25,
+      "total_cost": 0.47254925999999997,
+      "max_patch_size": 3547
+    },
+    "tokio-rs__tokio-6462": {
+      "n_attempts": 4,
+      "n_patches": 3,
+      "patch_rate": 0.75,
+      "total_cost": 2.06990724,
+      "max_patch_size": 11630
+    }
+  },
+  "per_temperature": {
+    "0.2": {
+      "n_attempts": 1,
+      "total_samples": 5,
+      "n_patches": 3,
+      "patch_rate": 0.6,
+      "total_cost": 2.1657111899999997
+    },
+    "0.8": {
+      "n_attempts": 3,
+      "total_samples": 15,
+      "n_patches": 11,
+      "patch_rate": 0.7333333333333333,
+      "total_cost": 5.96208864
+    }
+  },
+  "totals": {
+    "samples": 20,
+    "patches": 14,
+    "cost_usd": 8.127799829999999
+  }
+}

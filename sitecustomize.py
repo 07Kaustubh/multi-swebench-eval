@@ -15,9 +15,15 @@ import sys
 # which use 'spawn' and re-import everything from scratch.
 if sys.platform == "win32":
     try:
+        # Ensure project root is on sys.path so _win_compat can be found
+        import os
+
+        _project_root = os.path.dirname(os.path.abspath(__file__))
+        if _project_root not in sys.path:
+            sys.path.insert(0, _project_root)
         import _win_compat  # noqa: F401  — auto-patches on import
-    except ImportError:
-        pass
+    except ImportError as e:
+        print(f"WARNING: _win_compat import failed: {e}", file=sys.stderr, flush=True)
 
 print("benchmarks sitecustomize imported", file=sys.stderr, flush=True)
 

@@ -30,7 +30,7 @@ def extract_config_from_path(run_dir: Path) -> dict[str, str]:
     config: dict[str, str] = {"run_dir": str(run_dir)}
 
     for part in parts:
-        if part.startswith("maxiter_"):
+        if "maxiter_" in part:
             # Parse maxiter_500_N_50_temp0.2
             config["raw_note"] = part
             m = re.search(r"maxiter_(\d+)", part)
@@ -42,6 +42,12 @@ def extract_config_from_path(run_dir: Path) -> dict[str, str]:
             m = re.search(r"temp([\d.]+)", part)
             if m:
                 config["temperature"] = m.group(1)
+            else:
+                # Match shorthand like t02, t08, t05 in notes
+                m = re.search(r"[-_]t(\d{2})(?:[-_]|$)", part)
+                if m:
+                    raw = m.group(1)
+                    config["temperature"] = f"0.{raw.lstrip('0') or '0'}"
         elif "kimi" in part.lower() or "bedrock" in part.lower():
             config["model"] = part
 
@@ -127,11 +133,20 @@ def analyze_run(run_dir: Path) -> dict:
             if isinstance(report, dict):
                 resolved = report.get("resolved", [])
                 unresolved = report.get("unresolved", [])
-                summary["resolved"] = len(resolved)
-                summary["unresolved"] = len(unresolved)
-                total_eval = len(resolved) + len(unresolved)
+                # Handle both list and non-list (bool/int) formats
+                resolved_count = (
+                    len(resolved) if isinstance(resolved, list) else int(bool(resolved))
+                )
+                unresolved_count = (
+                    len(unresolved)
+                    if isinstance(unresolved, list)
+                    else int(bool(unresolved))
+                )
+                summary["resolved"] = resolved_count
+                summary["unresolved"] = unresolved_count
+                total_eval = resolved_count + unresolved_count
                 summary["resolve_rate"] = (
-                    len(resolved) / total_eval if total_eval else 0.0
+                    resolved_count / total_eval if total_eval else 0.0
                 )
                 break
         except (json.JSONDecodeError, OSError):

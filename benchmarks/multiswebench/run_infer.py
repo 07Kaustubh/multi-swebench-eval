@@ -34,6 +34,7 @@ from benchmarks.utils.models import (
 )
 from benchmarks.utils.version import SDK_SHORT_SHA
 from openhands.sdk import LLM, Agent, Conversation, Tool, get_logger
+from openhands.sdk.conversation.exceptions import ConversationRunError
 from openhands.sdk.workspace import RemoteWorkspace
 from openhands.tools.delegate import DelegateTool
 from openhands.tools.preset.default import get_default_tools
@@ -362,6 +363,30 @@ class MultiSWEBenchEvaluation(Evaluation):
         git_reset = workspace.execute_command(f"cd {repo_path} ; git reset --hard")
         assert git_reset.exit_code == 0, f"git reset failed: {git_reset.stderr}"
 
+        # Checkout base_commit so the agent starts from the buggy state.
+        # Without this, the repo HEAD may already contain the fix, and the
+        # agent's git diff will capture pre-existing changes rather than
+        # agent-generated edits.
+        if "base" in instance.data and isinstance(instance.data["base"], dict):
+            base_commit_sha = instance.data["base"]["sha"]
+        elif "base_commit" in instance.data:
+            base_commit_sha = instance.data["base_commit"]
+        else:
+            base_commit_sha = None
+
+        if base_commit_sha:
+            git_checkout = workspace.execute_command(
+                f"cd {repo_path} ; git checkout {base_commit_sha}"
+            )
+            if git_checkout.exit_code != 0:
+                logger.warning(
+                    "git checkout %s failed: %s — agent will start from HEAD",
+                    base_commit_sha,
+                    git_checkout.stderr,
+                )
+            else:
+                logger.info("Checked out base_commit %s", base_commit_sha)
+
         metadata = cast(MultiSWEBenchEvalMetadata, self.metadata)
         instruction = get_instruction(
             instance=instance.data,
@@ -370,7 +395,19 @@ class MultiSWEBenchEvaluation(Evaluation):
         )
         conversation.send_message(instruction)
         # Run conversation with fake user responses to handle agent messages
-        run_conversation_with_fake_user_response(conversation)
+        # Catch MaxIterationsReached so we can still extract the git diff
+        conversation_error = None
+        try:
+            run_conversation_with_fake_user_response(conversation)
+        except ConversationRunError as e:
+            if "MaxIterationsReached" in str(e):
+                logger.warning(
+                    "Agent reached max iterations for %s, extracting partial patch",
+                    instance.id,
+                )
+                conversation_error = str(e)
+            else:
+                raise
 
         # git add
         workspace.execute_command(f"cd {repo_path} ; git add -A")
@@ -411,17 +448,39 @@ class MultiSWEBenchEvaluation(Evaluation):
             logger=logger,
         )
 
+        # Capture conversation data before closing
+        events = list(conversation.state.events)
+        metrics = conversation.conversation_stats.get_combined_metrics()
+
+        # Explicitly close conversation to stop the WebSocket thread
+        # BEFORE the workspace/container is stopped in the finally block.
+        # Without this, the WebSocket retry loop can hang the worker process.
+        try:
+            conversation.close()
+        except Exception:
+            logger.debug("conversation.close() failed (non-fatal)")
+
         # EvalOutput is your model; keep fields consistent with prior JSONL
+        # MaxIterationsReached with a non-empty patch is a normal exit, not an error.
+        # Setting error=None ensures the output goes to output.jsonl (not errors)
+        # and prevents unnecessary retries.
+        is_max_iter = (
+            conversation_error and "MaxIterationsReached" in conversation_error
+        )
+        has_patch = bool(git_patch and git_patch.strip())
+        effective_error = None if (is_max_iter and has_patch) else conversation_error
+
         out = EvalOutput(
             instance_id=instance.id,
             attempt=self.current_attempt,
             test_result={
                 "git_patch": git_patch,
+                "max_iterations_reached": bool(is_max_iter),
             },
             instruction=instruction,
-            error=None,
-            history=list(conversation.state.events),
-            metrics=conversation.conversation_stats.get_combined_metrics(),
+            error=effective_error,
+            history=events,
+            metrics=metrics,
         )
         return out
 

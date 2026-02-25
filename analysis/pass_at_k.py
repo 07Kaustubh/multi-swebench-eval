@@ -87,6 +87,7 @@ def find_run_results(run_dirs: list[Path]) -> dict[str, list[dict]]:
 
         # Strategy 1: Look for report.json / final_report.json
         report_files = list(run_dir.rglob("*report*.json"))
+        found_valid_report = False
         if report_files:
             for report_file in report_files:
                 try:
@@ -94,25 +95,30 @@ def find_run_results(run_dirs: list[Path]) -> dict[str, list[dict]]:
                     # Multi-SWE-Bench report format: {"resolved": [...], "unresolved": [...]}
                     resolved_ids = set()
                     if isinstance(report, dict):
-                        for instance_id in report.get("resolved", []):
+                        raw_resolved = report.get("resolved", [])
+                        raw_unresolved = report.get("unresolved", [])
+                        # Handle both list and non-list (bool/int) formats
+                        if not isinstance(raw_resolved, list):
+                            continue  # Skip non-list report formats
+                        if not isinstance(raw_unresolved, list):
+                            raw_unresolved = []
+                        for instance_id in raw_resolved:
                             resolved_ids.add(instance_id)
-                        all_ids = set(report.get("resolved", [])) | set(
-                            report.get("unresolved", [])
-                        )
+                        all_ids = set(raw_resolved) | set(raw_unresolved)
                         for instance_id in all_ids:
-                            instance_results[instance_id].append(
-                                {
-                                    "instance_id": instance_id,
-                                    "resolved": instance_id in resolved_ids,
-                                    "run_dir": str(run_dir),
-                                    "source": str(report_file),
-                                }
-                            )
+                            instance_results[instance_id].append({
+                                "instance_id": instance_id,
+                                "resolved": instance_id in resolved_ids,
+                                "run_dir": str(run_dir),
+                                "source": str(report_file),
+                            })
+                        found_valid_report = True
                 except (json.JSONDecodeError, KeyError) as e:
                     print(
                         f"Warning: Could not parse {report_file}: {e}", file=sys.stderr
                     )
-            continue
+            if found_valid_report:
+                continue
 
         # Strategy 2: Look for output.jsonl and check for git patches
         output_files = list(run_dir.rglob("output.jsonl"))
@@ -126,15 +132,13 @@ def find_run_results(run_dirs: list[Path]) -> dict[str, list[dict]]:
                     # Without a report, we can only check if a patch was generated
                     git_patch = entry.get("test_result", {}).get("git_patch", "")
                     has_patch = bool(git_patch and git_patch.strip())
-                    instance_results[instance_id].append(
-                        {
-                            "instance_id": instance_id,
-                            "resolved": False,  # Unknown without eval; conservative
-                            "has_patch": has_patch,
-                            "run_dir": str(run_dir),
-                            "source": str(output_file),
-                        }
-                    )
+                    instance_results[instance_id].append({
+                        "instance_id": instance_id,
+                        "resolved": False,  # Unknown without eval; conservative
+                        "has_patch": has_patch,
+                        "run_dir": str(run_dir),
+                        "source": str(output_file),
+                    })
             except (json.JSONDecodeError, KeyError) as e:
                 print(f"Warning: Could not parse {output_file}: {e}", file=sys.stderr)
 
